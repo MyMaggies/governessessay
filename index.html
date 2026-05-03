@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Governess: 3-Block PEEL Builder</title>
+    <style>
+        :root {
+            --bg-grey: #7B8D9E;
+            --window-yellow: #FFF9D1;
+            --header-gold: #FEE066;
+            --border: #000;
+            
+            /* Academic PEEL Color Coding */
+            --point-color: #FFD1D1;       
+            --evidence-color: #D1FFD1;    
+            --explanation-color: #D1D1FF; 
+            --link-color: #F3D1FF;        
+            
+            --julia-bg: #fdf2f4;
+            --mistress-bg: #f2f7fd;
+        }
+
+        body {
+            background-color: var(--bg-grey);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            touch-action: manipulation;
+        }
+
+        .window-header {
+            background-color: var(--header-gold);
+            border-bottom: 3px solid var(--border);
+            padding: 8px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .frame {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid var(--border);
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .vault-frame { flex: 1.6; background-color: var(--window-yellow); }
+        .julia-frame { background-color: var(--julia-bg); }
+        .mistress-frame { background-color: var(--mistress-bg); border-right: none; }
+
+        .frame-title {
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 10px;
+            padding: 5px;
+            font-size: 0.9rem;
+        }
+
+        .peel-block {
+            background: white;
+            border: 2px solid var(--border);
+            margin-bottom: 15px;
+        }
+
+        .block-label {
+            background: #eee;
+            font-size: 0.7rem;
+            padding: 3px;
+            border-bottom: 1px solid #000;
+            font-weight: bold;
+        }
+
+        .slot {
+            min-height: 45px;
+            padding: 5px;
+            font-size: 0.75rem;
+            border-bottom: 1px dashed #aaa;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .slot[data-type="Point"] { border-left: 8px solid var(--point-color); }
+        .slot[data-type="Evidence"] { border-left: 8px solid var(--evidence-color); }
+        .slot[data-type="Explanation"] { border-left: 8px solid var(--explanation-color); }
+        .slot[data-type="Link"] { border-left: 8px solid var(--link-color); }
+
+        .slot.filled { background: #fff !important; font-weight: bold; }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+
+        .pill {
+            border: 2px solid var(--border);
+            padding: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px #000;
+            line-height: 1.2;
+        }
+
+        .p-pill { background-color: var(--point-color); }
+        .e-pill { background-color: var(--evidence-color); }
+        .ex-pill { background-color: var(--explanation-color); }
+        .l-pill { background-color: var(--link-color); }
+
+        .pill.selected { outline: 3px solid #000; transform: translateY(1px); box-shadow: 1px 1px 0px #000; }
+        .pill.hidden { visibility: hidden; pointer-events: none; }
+
+        .controls {
+            background: var(--header-gold);
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            border-top: 3px solid #000;
+        }
+
+        .btn {
+            background: white;
+            border: 2px solid #000;
+            padding: 8px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="window-header">
+    <span>The Governess: 3-Paragraph PEEL Module</span>
+    <span onclick="location.reload()" style="cursor:pointer">RESET X</span>
+</div>
+
+<div class="main-layout">
+    <div class="frame julia-frame">
+        <div class="frame-title">Julia</div>
+        <div id="julia-blocks"></div>
+    </div>
+
+    <div class="frame vault-frame">
+        <div class="frame-title">Academic Sentence Vault</div>
+        <div class="items-grid" id="vault"></div>
+    </div>
+
+    <div class="frame mistress-frame">
+        <div class="frame-title">The Mistress</div>
+        <div id="mistress-blocks"></div>
+    </div>
+</div>
+
+<div class="controls">
+    <div class="btn" onclick="undo()">UNDO</div>
+    <div class="btn" onclick="checkWork()">CHECK MARKS</div>
+</div>
+
+<script>
+    const academicItems = [
+        // MISTRESS P1: Authority
+        { id: 'm1p', text: "The Mistress is an authoritative character who dominates those below her.", type: "Point", cat: "p" },
+        { id: 'm1e', text: "She tells Julia her monthly pay is 30 rubles, though the real amount is 40 rubles.", type: "Evidence", cat: "e" },
+        { id: 'm1ex', text: "By manipulating the salary, she shows total control over Julia’s life.", type: "Explanation", cat: "ex" },
+        { id: 'm1l', text: "This reflects the power imbalance between employer and servant.", type: "Link", cat: "l" },
+        
+        // MISTRESS P2: The Lesson
+        { id: 'm2p', text: "The Mistress acts as a strict teacher trying to change Julia’s submissiveness.", type: "Point", cat: "p" },
+        { id: 'm2e', text: "She invents unfair deductions for 'broken plates' to provoke an argument.", type: "Evidence", cat: "e" },
+        { id: 'm2ex', text: "She is testing Julia to see if she has the courage to speak up.", type: "Explanation", cat: "ex" },
+        { id: 'm2l', text: "Her goal is to help Julia become stronger through a cruel lesson.", type: "Link", cat: "l" },
+
+        // MISTRESS P3: Social Class
+        { id: 'm3p', text: "The Mistress represents the upper class who hold all the economic power.", type: "Point", cat: "p" },
+        { id: 'm3e', text: "She forces Julia to accept only 11 rubles after subtracting 69 rubles unfairly.", type: "Evidence", cat: "e" },
+        { id: 'm3ex', text: "She knows Julia cannot easily find another job if she argues.", type: "Explanation", cat: "ex" },
+        { id: 'm3l', text: "This reinforces how social class differences lead to injustice.", type: "Link", cat: "l" },
+
+        // JULIA P1: Timidity
+        { id: 'j1p', text: "Julia is portrayed as a timid and submissive worker who is easily frightened.", type: "Point", cat: "p" },
+        { id: 'j1e', text: "The stage directions note she keeps her head down and speaks in a low voice.", type: "Evidence", cat: "e" },
+        { id: 'j1ex', text: "This behavior suggests she feels inferior and is afraid of authority.", type: "Explanation", cat: "ex" },
+        { id: 'j1l', text: "This highlights the emotional struggle of a vulnerable governess.", type: "Link", cat: "l" },
+
+        // JULIA P2: Economic Fear
+        { id: 'j2p', text: "Julia's character illustrates how fear of poverty prevents people from speaking up.", type: "Point", cat: "p" },
+        { id: 'j2e', text: "She accepts the tiny amount of money and thanks the Mistress anyway.", type: "Evidence", cat: "e" },
+        { id: 'j2ex', text: "She is terrified that losing this job would mean she has no money at all.", type: "Explanation", cat: "ex" },
+        { id: 'j2l', text: "Consequently, her silence is a survival strategy in a harsh world.", type: "Link", cat: "l" },
+
+        // JULIA P3: Lack of Power
+        { id: 'j3p', text: "Julia represents the silent suffering of the working class during this period.", type: "Point", cat: "p" },
+        { id: 'j3e', text: "She reluctantly counts the coins while her eyes fill with tears.", type: "Evidence", cat: "e" },
+        { id: 'j3ex', text: "Her lack of power makes it impossible to fight back against being cheated.", type: "Explanation", cat: "ex" },
+        { id: 'j3l', text: "This shows the deep unfairness faced by servants in wealthy homes.", type: "Link", cat: "l" }
+    ];
+
+    let selectedPill = null;
+    let history = [];
+
+    const vault = document.getElementById('vault');
+    academicItems.sort(() => Math.random() - 0.5).forEach(item => {
+        const div = document.createElement('div');
+        div.className = `pill ${item.cat}-pill`;
+        div.id = item.id;
+        div.innerText = item.text;
+        div.onclick = () => {
+            if (selectedPill) selectedPill.el.classList.remove('selected');
+            selectedPill = { el: div, type: item.type };
+            div.classList.add('selected');
+        };
+        vault.appendChild(div);
+    });
+
+    function createBlocks(containerId, charName) {
+        const container = document.getElementById(containerId);
+        for(let i=1; i<=3; i++) {
+            const block = document.createElement('div');
+            block.className = "peel-block";
+            block.innerHTML = `<div class="block-label">${charName} Para ${i}</div>`;
+            ["Point", "Evidence", "Explanation", "Link"].forEach(type => {
+                const slot = document.createElement('div');
+                slot.className = "slot";
+                slot.dataset.type = type;
+                slot.innerHTML = `<small style="color:#aaa">${type}</small>`;
+                slot.onclick = () => {
+                    if (selectedPill && !slot.classList.contains('filled')) {
+                        if (slot.dataset.type !== selectedPill.type) return;
+                        history.push({ slot, pill: selectedPill.el, oldHtml: slot.innerHTML });
+                        slot.innerText = selectedPill.el.innerText;
+                        slot.classList.add('filled');
+                        selectedPill.el.classList.add('hidden');
+                        selectedPill.el.classList.remove('selected');
+                        selectedPill = null;
+                    }
+                };
+                block.appendChild(slot);
+            });
+            container.appendChild(block);
+        }
+    }
+    createBlocks('julia-blocks', 'Julia');
+    createBlocks('mistress-blocks', 'Mistress');
+
+    function undo() {
+        if (history.length > 0) {
+            const last = history.pop();
+            last.slot.innerHTML = last.oldHtml;
+            last.slot.classList.remove('filled');
+            last.pill.classList.remove('hidden');
+        }
+    }
+
+    function checkWork() {
+        alert("Validating 5 Key Facts:\n1. 40 rubles salary fact included?\n2. Mistress's authoritative trait used?\n3. Deductions/Broken plates mentioned?\n4. Her goal to teach Julia noted?\n5. Julia's fear of job loss identified?");
+    }
+</script>
+</body>
+</html>
